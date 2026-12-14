@@ -48,6 +48,10 @@ jobs:
           DESCRIPTION: ${{ steps.info.outputs.description }}
           URL: ${{ steps.info.outputs.url }}
         run: |
+          # The info helper returns JSON-encoded strings; strip the surrounding quotes.
+          unq() { local v="$1"; v="${v#\"}"; v="${v%\"}"; printf '%s' "$v"; }
+          IMAGE=$(unq "$IMAGE"); VERSION=$(unq "$VERSION"); NAME=$(unq "$NAME")
+          DESCRIPTION=$(unq "$DESCRIPTION"); URL=$(unq "$URL")
           {
             echo "image_name=${IMAGE##*/}"
             echo "registry_prefix=${IMAGE%/*}"
