@@ -1,0 +1,43 @@
+name: Mono Spotify Connect for Sonos
+version: "0.1.0"
+slug: mono_spotify_connect
+description: >-
+  Shows up in the Spotify app as one Spotify Connect device per zone,
+  downmixes every stream to mono, and plays it on Sonos S1 (Gen 1) players.
+url: https://github.com/jamesg89/ha-mono-spotify-connect
+arch:
+  - aarch64
+  - amd64
+init: false
+startup: application
+boot: auto
+# Spotify Connect discovery (mDNS) and Sonos discovery (SSDP) need the host network.
+host_network: true
+options:
+  zones:
+    - name: "Whole Home (all speakers)"
+      speakers: "Kitchen, Bedrooms and Baths, Living Room"
+    - name: "Kitchen"
+      speakers: "Kitchen"
+    - name: "Bedrooms and Baths"
+      speakers: "Bedrooms and Baths"
+    - name: "Living Room"
+      speakers: "Living Room"
+  stream_port: 8097
+  stream_host: ""
+  mp3_bitrate: 192
+  stop_after_pause_seconds: 300
+  sync_volume: true
+  max_volume: 80
+  log_level: info
+schema:
+  zones:
+    - name: str
+      speakers: str
+  stream_port: port
+  stream_host: str?
+  mp3_bitrate: list(128|160|192|256|320)
+  stop_after_pause_seconds: int(10,86400)
+  sync_volume: bool
+  max_volume: int(1,100)
+  log_level: list(debug|info|warning|error)

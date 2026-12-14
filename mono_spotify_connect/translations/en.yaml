@@ -1,0 +1,28 @@
+configuration:
+  zones:
+    name: Zones
+    description: >-
+      One Spotify Connect device per zone. "speakers" is a comma-separated list of
+      Sonos room names (as shown in the Sonos S1 app) or IP addresses. The first
+      speaker leads the group.
+  stream_port:
+    name: Stream port
+    description: Port the Sonos players pull the mono MP3 stream from.
+  stream_host:
+    name: Stream host
+    description: >-
+      IP address of Home Assistant as seen by the Sonos players. Leave empty to detect it.
+  mp3_bitrate:
+    name: MP3 bitrate (kbps)
+    description: Bitrate of the mono MP3 stream sent to Sonos.
+  stop_after_pause_seconds:
+    name: Stop after pause (seconds)
+    description: How long Spotify can stay paused before the Sonos players are stopped.
+  sync_volume:
+    name: Sync volume
+    description: Send the Spotify volume slider to the Sonos players.
+  max_volume:
+    name: Maximum Sonos volume
+    description: Sonos volume (0-100) that Spotify's 100% maps to.
+  log_level:
+    name: Log level
