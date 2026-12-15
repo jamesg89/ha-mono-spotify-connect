@@ -45,7 +45,17 @@ class SonosManager:
         return self._by_name[key]
 
     def resolve_all(self, specs: list[str]) -> list[soco.SoCo]:
-        return [self.resolve(s) for s in specs]
+        """Resolve every speaker that can be found; skip (and log) the rest."""
+        players, missing = [], []
+        for s in specs:
+            try:
+                players.append(self.resolve(s))
+            except Exception as err:  # noqa: BLE001
+                missing.append(s)
+                log.warning("skipping speaker '%s': %s", s, err)
+        if not players:
+            raise LookupError(f"none of the speakers {specs} were found")
+        return players
 
     @staticmethod
     def local_ip_towards(player: soco.SoCo) -> str:

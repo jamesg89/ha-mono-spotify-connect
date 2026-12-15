@@ -31,10 +31,10 @@ Defaults (edit names to match your Sonos room names):
 
 | Spotify device | Sonos rooms |
 |---|---|
-| Whole Home (all speakers) | Kitchen, Bedrooms and Baths, Living Room |
-| Kitchen | Kitchen |
-| Bedrooms and Baths | Bedrooms and Baths |
-| Living Room | Living Room |
+| Whole Home (all speakers) | SONOS Kitchen, SONOS Bed & Bath, SONOS Livingroom |
+| Kitchen | SONOS Kitchen |
+| Bedrooms and Baths | SONOS Bed & Bath |
+| Living Room | SONOS Livingroom |
 
 Whichever zone started most recently wins. If "Whole Home" is playing and someone
 picks "Kitchen", the Kitchen player leaves the group and plays Kitchen's stream,
@@ -50,3 +50,6 @@ and the other speakers of "Whole Home" stop.
   Changing volume in the Sonos app does not move the Spotify slider.
 - **Mono checks:** open `http://<HA IP>:8097/` to see which zones are active and
   how many Sonos players are listening.
+
+Speakers that aren't on the network yet are skipped with a warning, so a zone
+still plays on the speakers it can find.
