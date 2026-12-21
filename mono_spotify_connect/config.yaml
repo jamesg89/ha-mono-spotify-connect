@@ -1,5 +1,5 @@
 name: Mono Spotify Connect for Sonos
-version: "0.1.1"
+version: "0.1.2"
 slug: mono_spotify_connect
 description: >-
   Shows up in the Spotify app as one Spotify Connect device per zone,
@@ -18,14 +18,14 @@ host_network: true
 options:
   zones:
     - name: "Whole Home (all speakers)"
-      speakers: "SONOS Kitchen, SONOS Bed & Bath, SONOS Livingroom"
+      speakers: "SONOS Kitchen, SONOS Bed & Bath, SONOS Living Room"
     - name: "Kitchen"
       speakers: "SONOS Kitchen"
     - name: "Bedrooms and Baths"
       speakers: "SONOS Bed & Bath"
     - name: "Living Room"
-      speakers: "SONOS Livingroom"
-  stream_port: 8097
+      speakers: "SONOS Living Room"
+  stream_port: 8193
   stream_host: ""
   mp3_bitrate: 192
   stop_after_pause_seconds: 300

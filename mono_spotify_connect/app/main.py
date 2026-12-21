@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import errno
 import json
 import logging
 import os
@@ -17,12 +18,11 @@ import re
 from pathlib import Path
 
 from pipeline import AudioPipeline
-from sonos import SonosManager
+from sonos import SonosManager, name_key
 
 log = logging.getLogger("main")
 LIBRESPOT = os.environ.get("LIBRESPOT_BIN", "librespot")
 ONEVENT = str(Path(__file__).with_name("onevent.py"))
-ZEROCONF_PORT_BASE = 5800
 STOP_AFTER_SESSION_END_SECONDS = 15
 
 
@@ -56,7 +56,6 @@ class Zone:
             "--initial-volume", "50",
             "--cache", str(cache),
             "--disable-audio-cache",
-            "--zeroconf-port", str(ZEROCONF_PORT_BASE + index),
             "--onevent", ONEVENT,
         ]
         if len(self.speakers) > 1:
@@ -79,7 +78,11 @@ class Zone:
         if kind == "playing":
             self._cancel_stop()
             if not self.active:
+                self.log.info("Spotify started playing on '%s', starting Sonos", self.name)
+                started = asyncio.get_running_loop().time()
                 await self.app.activate(self)
+                self.log.info("Sonos start for '%s' took %.1f s", self.name,
+                              asyncio.get_running_loop().time() - started)
         elif kind == "paused":
             self._schedule_stop(self.app.opts["stop_after_pause_seconds"], "paused")
         elif kind in ("stopped", "session_disconnected"):
@@ -132,13 +135,13 @@ class App:
     async def activate(self, zone: Zone) -> None:
         """Newest zone wins: any active zone sharing a speaker is released."""
         async with self._lock:
-            mine = {s.lower() for s in zone.speakers}
+            mine = {name_key(s) for s in zone.speakers}
             for other in self.zones:
                 if other is zone or not other.active:
                     continue
-                theirs = {s.lower() for s in other.speakers}
+                theirs = {name_key(s) for s in other.speakers}
                 if theirs & mine:
-                    leftover = [s for s in other.speakers if s.lower() not in mine]
+                    leftover = [s for s in other.speakers if name_key(s) not in mine]
                     log.info("'%s' takes over from '%s'", zone.name, other.name)
                     await self._deactivate_locked(other, stop_players=leftover)
             host = self.opts.get("stream_host") or None
@@ -238,11 +241,21 @@ class App:
             log.info("stream '%s' closed by %s", zone.name, peer)
 
     async def run(self) -> None:
-        server = await asyncio.start_server(self.handle_http, host="0.0.0.0", port=self.port)
+        try:
+            server = await asyncio.start_server(self.handle_http, host="0.0.0.0", port=self.port)
+        except OSError as err:
+            if err.errno == errno.EADDRINUSE:
+                raise SystemExit(
+                    f"Stream port {self.port} is already used by something else on this host "
+                    f"(Music Assistant uses 8097, for example). Pick another 'Stream port' "
+                    f"in the add-on's Configuration tab and restart.") from None
+            raise
         log.info("stream server on port %d", self.port)
         for z in self.zones:
             log.info("zone '%s' -> %s", z.name, ", ".join(z.speakers))
             z.pipeline.start()
+        # Find the Sonos players now, so the first play doesn't wait for a network search.
+        asyncio.create_task(self.safe(self.sonos.discover(), "search for Sonos players"))
         async with server:
             await server.serve_forever()
 
