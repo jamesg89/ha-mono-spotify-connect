@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import errno
 import json
 import logging
 import os
@@ -22,7 +23,6 @@ from sonos import SonosManager
 log = logging.getLogger("main")
 LIBRESPOT = os.environ.get("LIBRESPOT_BIN", "librespot")
 ONEVENT = str(Path(__file__).with_name("onevent.py"))
-ZEROCONF_PORT_BASE = 5800
 STOP_AFTER_SESSION_END_SECONDS = 15
 
 
@@ -56,7 +56,6 @@ class Zone:
             "--initial-volume", "50",
             "--cache", str(cache),
             "--disable-audio-cache",
-            "--zeroconf-port", str(ZEROCONF_PORT_BASE + index),
             "--onevent", ONEVENT,
         ]
         if len(self.speakers) > 1:
@@ -238,7 +237,15 @@ class App:
             log.info("stream '%s' closed by %s", zone.name, peer)
 
     async def run(self) -> None:
-        server = await asyncio.start_server(self.handle_http, host="0.0.0.0", port=self.port)
+        try:
+            server = await asyncio.start_server(self.handle_http, host="0.0.0.0", port=self.port)
+        except OSError as err:
+            if err.errno == errno.EADDRINUSE:
+                raise SystemExit(
+                    f"Stream port {self.port} is already used by something else on this host "
+                    f"(Music Assistant uses 8097, for example). Pick another 'Stream port' "
+                    f"in the add-on's Configuration tab and restart.") from None
+            raise
         log.info("stream server on port %d", self.port)
         for z in self.zones:
             log.info("zone '%s' -> %s", z.name, ", ".join(z.speakers))
