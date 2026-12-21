@@ -31,10 +31,10 @@ Defaults (edit names to match your Sonos room names):
 
 | Spotify device | Sonos rooms |
 |---|---|
-| Whole Home (all speakers) | SONOS Kitchen, SONOS Bed & Bath, SONOS Livingroom |
+| Whole Home (all speakers) | SONOS Kitchen, SONOS Bed & Bath, SONOS Living Room |
 | Kitchen | SONOS Kitchen |
 | Bedrooms and Baths | SONOS Bed & Bath |
-| Living Room | SONOS Livingroom |
+| Living Room | SONOS Living Room |
 
 Whichever zone started most recently wins. If "Whole Home" is playing and someone
 picks "Kitchen", the Kitchen player leaves the group and plays Kitchen's stream,

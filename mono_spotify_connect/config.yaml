@@ -18,13 +18,13 @@ host_network: true
 options:
   zones:
     - name: "Whole Home (all speakers)"
-      speakers: "SONOS Kitchen, SONOS Bed & Bath, SONOS Livingroom"
+      speakers: "SONOS Kitchen, SONOS Bed & Bath, SONOS Living Room"
     - name: "Kitchen"
       speakers: "SONOS Kitchen"
     - name: "Bedrooms and Baths"
       speakers: "SONOS Bed & Bath"
     - name: "Living Room"
-      speakers: "SONOS Livingroom"
+      speakers: "SONOS Living Room"
   stream_port: 8193
   stream_host: ""
   mp3_bitrate: 192
