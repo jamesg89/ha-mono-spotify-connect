@@ -50,6 +50,7 @@ class AudioPipeline:
         self._pcm = bytearray()
         self._stopping = False
         self._runner: asyncio.Task | None = None
+        self._source: asyncio.subprocess.Process | None = None
         self.last_audio_at = 0.0  # loop time when real (non-silence) PCM was last read
 
     # ---- listeners ---------------------------------------------------------
@@ -75,6 +76,12 @@ class AudioPipeline:
                 except asyncio.QueueEmpty:
                     pass
             q.put_nowait(chunk)
+
+    def signal_source(self, sig: int) -> None:
+        if self._source and self._source.returncode is None:
+            self._source.send_signal(sig)
+        else:
+            self.log.warning("librespot is not running, command dropped")
 
     # ---- lifecycle ---------------------------------------------------------
     def start(self) -> None:
@@ -106,6 +113,7 @@ class AudioPipeline:
         src = await asyncio.create_subprocess_exec(
             *self.source_cmd, stdout=asyncio.subprocess.PIPE,
             stderr=asyncio.subprocess.PIPE, env=env)
+        self._source = src
         enc = await asyncio.create_subprocess_exec(
             *ffmpeg_mono_cmd(self.bitrate), stdin=asyncio.subprocess.PIPE,
             stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE)

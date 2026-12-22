@@ -15,15 +15,19 @@ import json
 import logging
 import os
 import re
+import signal
 from pathlib import Path
 
 from pipeline import AudioPipeline
 from sonos import SonosManager, name_key
+import voice
 
 log = logging.getLogger("main")
 LIBRESPOT = os.environ.get("LIBRESPOT_BIN", "librespot")
 ONEVENT = str(Path(__file__).with_name("onevent.py"))
 STOP_AFTER_SESSION_END_SECONDS = 15
+PULL_ATTEMPTS = 3
+PULL_RETRY_SECONDS = 3
 
 
 def slugify(name: str) -> str:
@@ -39,6 +43,8 @@ class Zone:
         if not self.speakers:
             raise ValueError(f"Zone '{self.name}' has no speakers")
         self.active = False          # this zone currently owns its Sonos players
+        self.spoken_names = voice.spoken_names(self.name, cfg.get("voice_names"))
+        self.playback = ""           # last playback event from Spotify on this zone
         self.volume_pct: int | None = None
         self._stop_timer: asyncio.Task | None = None
         self.log = logging.getLogger(f"zone.{self.slug}")
@@ -75,6 +81,8 @@ class Zone:
     async def handle_event(self, ev: dict) -> None:
         kind = ev.get("PLAYER_EVENT", "")
         self.log.debug("event %s", kind)
+        if kind in ("playing", "paused", "stopped", "session_disconnected"):
+            self.playback = kind
         if kind == "playing":
             self._cancel_stop()
             if not self.active:
@@ -93,6 +101,34 @@ class Zone:
             if self.active and self.app.opts["sync_volume"]:
                 await self.app.safe(self.app.sonos.set_volume(self.speakers, pct),
                                     f"set volume {pct}% on {self.name}")
+
+    # ---- voice commands ----------------------------------------------------
+    async def pull_playback(self) -> None:
+        """Move whatever Spotify is playing (for example on a Google speaker) to this zone.
+
+        The patched librespot asks Spotify for the playback on SIGUSR1 and presses
+        play on SIGUSR2. From there on it is a normal 'playing' event, as if the
+        zone had been picked in the Spotify app.
+        """
+        if self.playback == "playing":
+            self.log.info("already playing on '%s'", self.name)
+            return
+        if self.playback == "paused":
+            self.pipeline.signal_source(signal.SIGUSR2)
+            await asyncio.sleep(1)
+        # Retry: the music may only just be starting on the Google speaker.
+        for _ in range(PULL_ATTEMPTS):
+            if self.playback == "playing":
+                return
+            self.log.info("asking Spotify to move playback to '%s'", self.name)
+            self.pipeline.signal_source(signal.SIGUSR1)
+            await asyncio.sleep(PULL_RETRY_SECONDS)
+        if self.playback != "playing":  # it may have moved here while paused
+            self.pipeline.signal_source(signal.SIGUSR2)
+            await asyncio.sleep(PULL_RETRY_SECONDS)
+        if self.playback != "playing":
+            self.log.warning("Nothing to move to '%s'. Start Spotify first, and pick this zone once "
+                             "in the Spotify app so it is signed in to your account.", self.name)
 
     def _cancel_stop(self) -> None:
         if self._stop_timer:
@@ -124,12 +160,33 @@ class App:
             raise ValueError("Zone names must be unique")
         self.by_slug = {z.slug: z for z in self.zones}
         self._lock = asyncio.Lock()
+        self._data_dir = data_dir
+        self._pull: asyncio.Task | None = None
+        self.google_speakers: list[dict] | None = None  # None until the search is done
 
     async def safe(self, coro, what: str) -> None:
         try:
             await coro
         except Exception as err:  # noqa: BLE001
             log.error("Failed to %s: %s", what, err)
+
+    # ---- voice control -----------------------------------------------------
+    def on_voice_command(self, slug: str) -> None:
+        zone = self.by_slug.get(slug)
+        if not zone:
+            log.warning("Voice command for unknown zone '%s'", slug)
+            return
+        log.info("voice command: play on '%s'", zone.name)
+        if self._pull:
+            self._pull.cancel()  # the newest command wins
+        self._pull = asyncio.create_task(zone.pull_playback())
+
+    async def _find_google_speakers(self) -> None:
+        self.google_speakers = await voice.find_google_speakers()
+        if not self.google_speakers:
+            log.info("no Google speakers found on the network")
+        for s in self.google_speakers:
+            log.info("found Google Cast device '%s' (%s) at %s", s["name"], s["model"], s["ip"])
 
     # ---- zone ownership ----------------------------------------------------
     async def activate(self, zone: Zone) -> None:
@@ -189,10 +246,12 @@ class App:
             elif path.startswith("/stream/") and method in ("GET", "HEAD"):
                 await self._handle_stream(path, method, writer, peer)
             elif path == "/" and method == "GET":
-                body = json.dumps({z.name: {"active": z.active,
-                                            "listeners": z.pipeline.listener_count,
-                                            "speakers": z.speakers} for z in self.zones},
-                                  indent=2).encode()
+                status = {z.name: {"active": z.active,
+                                   "listeners": z.pipeline.listener_count,
+                                   "speakers": z.speakers,
+                                   "voice_names": z.spoken_names} for z in self.zones}
+                status["google_speakers"] = self.google_speakers
+                body = json.dumps(status, indent=2).encode()
                 writer.write(b"HTTP/1.1 200 OK\r\nContent-Type: application/json\r\n"
                              b"Content-Length: %d\r\nConnection: close\r\n\r\n" % len(body) + body)
             else:
@@ -255,9 +314,16 @@ class App:
             log.info("zone '%s' -> %s", z.name, ", ".join(z.speakers))
             z.pipeline.start()
         # Find the Sonos players now, so the first play doesn't wait for a network search.
-        asyncio.create_task(self.safe(self.sonos.discover(), "search for Sonos players"))
+        background = [
+            asyncio.create_task(self.safe(self.sonos.discover(), "search for Sonos players")),
+            asyncio.create_task(self.safe(self._find_google_speakers(), "search for Google speakers")),
+            asyncio.create_task(voice.sync_scripts_when_ready(
+                [(z.name, z.slug, z.spoken_names) for z in self.zones],
+                self.opts.get("voice_scripts", True), self._data_dir / "voice_scripts.json")),
+        ]
+        voice.listen_stdin(self.on_voice_command)
         async with server:
-            await server.serve_forever()
+            await asyncio.gather(server.serve_forever(), *background)
 
 
 def main() -> None:

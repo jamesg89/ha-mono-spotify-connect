@@ -1,0 +1,35 @@
+--- a/src/main.rs	2026-12-22 00:53:34.576665826 +0000
++++ b/src/main.rs	2026-12-22 00:53:34.591966521 +0000
+@@ -1884,6 +1884,12 @@
+     const DISCOVERY_RETRY_TIMEOUT: Duration = Duration::from_secs(10);
+     const RECONNECT_RATE_LIMIT: usize = 5;
+ 
++    // Add-on patch: SIGUSR1 = take over the current playback, SIGUSR2 = play.
++    // Registered first, because the default action of both signals is to exit.
++    use tokio::signal::unix::{SignalKind, signal};
++    let mut take_over = signal(SignalKind::user_defined1()).expect("SIGUSR1 handler");
++    let mut resume = signal(SignalKind::user_defined2()).expect("SIGUSR2 handler");
++
+     if env::var(RUST_BACKTRACE).is_err() {
+         set_env_var(RUST_BACKTRACE, "full").await;
+     }
+@@ -2092,6 +2098,19 @@
+                 error!("Player shut down unexpectedly");
+                 exit(1);
+             },
++            _ = take_over.recv() => match spirc.as_ref() {
++                Some(spirc) => {
++                    if let Err(e) = spirc.transfer(None) {
++                        error!("could not request the playback: {e}");
++                    }
++                }
++                None => warn!("not signed in to Spotify yet, can't take over playback"),
++            },
++            _ = resume.recv() => {
++                if let Some(Err(e)) = spirc.as_ref().map(|s| s.play()) {
++                    error!("could not resume: {e}");
++                }
++            },
+             _ = tokio::signal::ctrl_c() => {
+                 break;
+             },

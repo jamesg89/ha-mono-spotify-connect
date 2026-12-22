@@ -1,5 +1,5 @@
 name: Mono Spotify Connect for Sonos
-version: "0.1.2"
+version: "0.2.0"
 slug: mono_spotify_connect
 description: >-
   Shows up in the Spotify app as one Spotify Connect device per zone,
@@ -15,6 +15,9 @@ startup: application
 boot: auto
 # Spotify Connect discovery (mDNS) and Sonos discovery (SSDP) need the host network.
 host_network: true
+# Voice control: create the scripts Google Home can turn on, and receive their commands.
+homeassistant_api: true
+stdin: true
 options:
   zones:
     - name: "Whole Home (all speakers)"
@@ -31,15 +34,18 @@ options:
   stop_after_pause_seconds: 300
   sync_volume: true
   max_volume: 80
+  voice_scripts: true
   log_level: info
 schema:
   zones:
     - name: str
       speakers: str
+      voice_names: str?
   stream_port: port
   stream_host: str?
   mp3_bitrate: list(128|160|192|256|320)
   stop_after_pause_seconds: int(10,86400)
   sync_volume: bool
   max_volume: int(1,100)
+  voice_scripts: bool
   log_level: list(debug|info|warning|error)
