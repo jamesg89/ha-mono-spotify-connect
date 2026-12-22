@@ -75,7 +75,10 @@ zone's list. The zone names and Sonos room names stay as they are. Turn off
 2. Pick each zone once in the Spotify app, so it is signed in to that account.
 3. Make the scripts available to Google Home, in one of these ways:
    - **Home Assistant Matter Hub** add-on: add a bridge whose filter includes the pattern
-     `script.mono_voice_*`, then pair that bridge in the Google Home app.
+     `script.mono_voice_*`, then pair that bridge in the Google Home app. Matter Hub is not
+     a certified Matter product, so first create a project in the
+     [Google Home Developer Console](https://console.home.google.com) with the same Google
+     account, and add a Matter integration with vendor ID `0xFFF1` and product ID `0x8000`.
    - **Home Assistant Cloud** or the manual Google Assistant integration: expose the
      `mono_voice` scripts there.
 4. To test without Google, start Spotify on any device and run one of the scripts from

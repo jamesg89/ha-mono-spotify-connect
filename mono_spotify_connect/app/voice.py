@@ -122,7 +122,8 @@ def sync_scripts(zones: list[tuple[str, str, list[str]]], enabled: bool, state_f
 
 
 async def sync_scripts_when_ready(zones, enabled: bool, state_file: Path) -> None:
-    if "SUPERVISOR_TOKEN" not in os.environ:
+    if not os.environ.get("SUPERVISOR_TOKEN"):
+        log.error("No SUPERVISOR_TOKEN, so the voice scripts can't be created in Home Assistant")
         return
     delay = 5
     while True:

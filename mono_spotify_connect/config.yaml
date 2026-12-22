@@ -1,5 +1,5 @@
 name: Mono Spotify Connect for Sonos
-version: "0.2.0"
+version: "0.2.1"
 slug: mono_spotify_connect
 description: >-
   Shows up in the Spotify app as one Spotify Connect device per zone,

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.1
+- Fix: the voice scripts were never created, because the add-on didn't see its Home Assistant access token. The log now says so if the token is missing.
+- Documentation: registering Matter Hub with Google before pairing.
+
 ## 0.2.0
 - Voice control: start Spotify on a Google speaker, then turn on a zone by name ("turn on Kitchen Sonos") to move the music there in mono. The add-on creates one Home Assistant script per spoken name. See the documentation for the Google Home setup.
 - Each zone has several spoken names (whole home / whole house, bedroom / bathroom, "Sonos in the kitchen"). Zone and Sonos names are unchanged. `voice_names` on a zone replaces them.

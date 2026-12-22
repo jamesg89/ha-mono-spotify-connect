@@ -26,6 +26,10 @@ assert voice.spoken_names("Bedrooms and Baths") == [
 assert voice.spoken_names("Living Room") == ["Living Room Sonos", "Sonos in the Living Room"]
 assert voice.spoken_names("Kitchen", "Cook Music, Pantry") == ["Cook Music", "Pantry"]
 
+# --- the base image hides SUPERVISOR_TOKEN from anything not started through with-contenv ---
+run_sh = Path(main.__file__).parent.parent / "run.sh"
+assert run_sh.read_text().startswith("#!/command/with-contenv sh\n")
+
 # --- a name used by two zones goes to the first one ---
 plan = voice.plan_scripts([("A", "a", ["Patio"]), ("B", "b", ["patio", "Yard"])], "x_msc", "app_stdin")
 assert {k: v["sequence"][0]["data"]["input"]["zone"] for k, v in plan.items()} == {
