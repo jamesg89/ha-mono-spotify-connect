@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.0
+- Voice control: start Spotify on a Google speaker, then turn on a zone by name ("turn on Kitchen Sonos") to move the music there in mono. The add-on creates one Home Assistant script per spoken name. See the documentation for the Google Home setup.
+- Each zone has several spoken names (whole home / whole house, bedroom / bathroom, "Sonos in the kitchen"). Zone and Sonos names are unchanged. `voice_names` on a zone replaces them.
+- Google speakers on the network are listed in the log at startup and on the status page.
+
 ## 0.1.2
 - Default stream port is now 8193, because Music Assistant already uses 8097.
 - Clear log message when the stream port is taken, instead of a traceback.

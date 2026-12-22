@@ -40,6 +40,50 @@ Whichever zone started most recently wins. If "Whole Home" is playing and someon
 picks "Kitchen", the Kitchen player leaves the group and plays Kitchen's stream,
 and the other speakers of "Whole Home" stop.
 
+## Voice control with Google Home
+
+Google can't start music directly on these zones, because they are Spotify Connect
+devices and Google only plays to Google Cast devices. Instead you start the music on a
+Google speaker and then move it:
+
+1. "Hey Google, play John Mayer on Spotify"
+2. "Hey Google, turn on **Whole Home Sonos**"
+
+The add-on pulls the running Spotify session to the zone. From there it plays exactly as
+if you had picked the zone in the Spotify app: same mono stream, grouping and volume.
+Use the Spotify app or the Sonos app to pause, skip and change the volume afterwards,
+since the Google speaker is no longer the one playing.
+
+### Spoken names
+
+The add-on creates one Home Assistant script per name (`script.mono_voice_...`):
+
+| Zone | Names |
+|---|---|
+| Whole Home (all speakers) | Whole Home Sonos, Whole House Sonos, Sonos Everywhere |
+| Kitchen | Kitchen Sonos, Sonos in the Kitchen |
+| Bedrooms and Baths | Bedroom Sonos, Sonos in the Bedroom, Bathroom Sonos, Sonos in the Bathroom, Bedroom and Bathroom Sonos |
+| Living Room | Living Room Sonos, Sonos in the Living Room |
+
+To use other names, set `voice_names` on the zone (comma-separated); it replaces that
+zone's list. The zone names and Sonos room names stay as they are. Turn off
+**Voice scripts** to remove the scripts again.
+
+### Set up
+
+1. In the Google Home app, link Spotify with the same account you use for the zones.
+2. Pick each zone once in the Spotify app, so it is signed in to that account.
+3. Make the scripts available to Google Home, in one of these ways:
+   - **Home Assistant Matter Hub** add-on: add a bridge whose filter includes the pattern
+     `script.mono_voice_*`, then pair that bridge in the Google Home app.
+   - **Home Assistant Cloud** or the manual Google Assistant integration: expose the
+     `mono_voice` scripts there.
+4. To test without Google, start Spotify on any device and run one of the scripts from
+   Settings > Automations & scenes > Scripts.
+
+At startup the log lists every Google Cast device found on your network with its name and
+model. `http://<HA IP>:8193/` shows the same list.
+
 ## Things to know
 
 - **Delay:** Sonos buffers a few seconds of the stream, so pause, skip and seek

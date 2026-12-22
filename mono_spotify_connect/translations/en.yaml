@@ -4,7 +4,8 @@ configuration:
     description: >-
       One Spotify Connect device per zone. "speakers" is a comma-separated list of
       Sonos room names (as shown in the Sonos S1 app) or IP addresses. The first
-      speaker leads the group.
+      speaker leads the group. "voice_names" is optional: a comma-separated list of
+      names to say for the zone, replacing the built-in ones.
   stream_port:
     name: Stream port
     description: Port the Sonos players pull the mono MP3 stream from.
@@ -24,5 +25,10 @@ configuration:
   max_volume:
     name: Maximum Sonos volume
     description: Sonos volume (0-100) that Spotify's 100% maps to.
+  voice_scripts:
+    name: Voice scripts
+    description: >-
+      Create one Home Assistant script per spoken zone name ("Kitchen Sonos"), so
+      Google Home can move Spotify to a zone. Turning this off removes them.
   log_level:
     name: Log level
